@@ -154,7 +154,7 @@ class TwilioProvider(BaseProvider):
     def send_whatsapp(self, message: WhatsAppMessage) -> SendResult:
         from .whatsapp import send_whatsapp
 
-        return cast(SendResult, send_whatsapp(self, message))
+        return send_whatsapp(self, message)
 
     def parse_webhook(
         self,

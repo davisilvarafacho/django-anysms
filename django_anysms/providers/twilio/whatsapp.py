@@ -1,0 +1,48 @@
+import json
+from typing import TYPE_CHECKING
+
+from django_anysms.messages import WhatsAppMessage
+from django_anysms.results import SendResult
+
+if TYPE_CHECKING:
+    from .provider import TwilioProvider
+
+
+def _channel_address(value: str) -> str:
+    return f"whatsapp:{value}"
+
+
+def send_whatsapp(
+    provider: "TwilioProvider",
+    message: WhatsAppMessage,
+) -> SendResult:
+    options = provider._provider_options(
+        message,
+        allowed={"messaging_service_sid"},
+    )
+    sender = provider._sender_kwargs(message, options)
+    if "from_" in sender:
+        sender["from_"] = _channel_address(sender["from_"])
+
+    params: dict[str, object] = {
+        "to": _channel_address(message.to),
+        **sender,
+    }
+    if message.body is not None:
+        params["body"] = message.body
+    else:
+        params["content_sid"] = message.content_sid
+        if message.variables is not None:
+            params["content_variables"] = json.dumps(
+                dict(message.variables),
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+    if message.status_callback is not None:
+        params["status_callback"] = message.status_callback
+
+    return provider._create_message(
+        params=params,
+        channel=message.channel,
+        to=message.to,
+    )

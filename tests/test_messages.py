@@ -1,6 +1,10 @@
 import pytest
 
-from django_anysms.exceptions import MessageValidationError, ProviderError
+from django_anysms.exceptions import (
+    ConfigurationError,
+    MessageValidationError,
+    ProviderError,
+)
 from django_anysms.messages import SMSMessage, WhatsAppMessage
 from tests.fakes import DummyProvider
 
@@ -64,3 +68,35 @@ def test_status_callback_must_be_absolute_http_url():
             body="hello",
             status_callback="/callbacks/status/",
         )
+
+
+def test_fail_silently_catches_provider_resolution_errors(settings):
+    settings.ANYSMS = {}
+
+    result = SMSMessage(to="+5511888888888", body="hello").send(fail_silently=True)
+
+    assert result.accepted is False
+    assert result.provider == "default"
+    assert isinstance(result.error, ConfigurationError)
+
+
+def test_silent_provider_error_preserves_known_message_id():
+    provider = DummyProvider(
+        error=ProviderError(
+            "failed after acceptance",
+            provider="fake",
+            message_id="SM123",
+        )
+    )
+
+    result = SMSMessage(to="+5511888888888", body="hello").send(
+        provider=provider,
+        fail_silently=True,
+    )
+
+    assert result.message_id == "SM123"
+
+
+def test_whatsapp_explicit_sender_must_be_e164():
+    with pytest.raises(MessageValidationError, match="from_"):
+        WhatsAppMessage(to="+5511888888888", from_="ACME", body="hello")

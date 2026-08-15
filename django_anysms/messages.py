@@ -31,6 +31,8 @@ class BaseMessage(ABC):
     def __post_init__(self) -> None:
         _validate_e164(self.to, field_name="to")
         if self.from_ is not None:
+            if not self.from_.strip():
+                raise MessageValidationError("from_ must not be blank")
             if self.from_.startswith("whatsapp:"):
                 raise MessageValidationError("from_ must not include a channel prefix")
             if self.from_.startswith("+"):
@@ -66,17 +68,22 @@ class BaseMessage(ABC):
     ) -> SendResult:
         if provider is not None and using is not None:
             raise TypeError("provider and using are mutually exclusive")
-        if provider is None:
-            from .registry import get_provider
-
-            provider = get_provider(using)
+        resolved_provider = provider
         try:
-            return self._send(provider)
+            if resolved_provider is None:
+                from .registry import get_provider
+
+                resolved_provider = get_provider(using)
+            return self._send(resolved_provider)
         except AnySMSError as error:
             if not fail_silently:
                 raise
             return SendResult.failure(
-                provider=provider.name,
+                provider=(
+                    resolved_provider.name
+                    if resolved_provider is not None
+                    else using or "default"
+                ),
                 channel=self.channel,
                 to=self.to,
                 error=error,
@@ -111,6 +118,8 @@ class WhatsAppMessage(BaseMessage):
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        if self.from_ is not None:
+            _validate_e164(self.from_, field_name="from_")
         has_body = self.body is not None
         has_template = self.content_sid is not None
         if has_body == has_template:

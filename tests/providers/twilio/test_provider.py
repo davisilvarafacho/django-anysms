@@ -1,6 +1,12 @@
+import builtins
+
 import pytest
 
-from django_anysms.exceptions import ConfigurationError, MessageValidationError
+from django_anysms.exceptions import (
+    ConfigurationError,
+    MessageValidationError,
+    ProviderNotInstalledError,
+)
 from django_anysms.messages import SMSMessage
 from django_anysms.providers.twilio import TwilioProvider
 from tests.providers.twilio.fakes import FakeClient
@@ -79,3 +85,40 @@ def test_explicit_sender_can_select_from_messaging_service_pool():
         "from_": "+5511999999999",
         "messaging_service_sid": "MG123",
     }
+
+
+@pytest.mark.parametrize("value", ["", "   ", True])
+def test_messaging_service_sid_must_be_a_non_blank_string(value):
+    provider = TwilioProvider(
+        account_sid="AC123",
+        auth_token="token",
+        client=FakeClient(),
+    )
+    message = SMSMessage(
+        to="+5511888888888",
+        body="hello",
+        provider_options={"twilio": {"messaging_service_sid": value}},
+    )
+
+    with pytest.raises(MessageValidationError, match="messaging_service_sid"):
+        provider._sender_kwargs(
+            message,
+            provider._provider_options(
+                message,
+                allowed={"messaging_service_sid"},
+            ),
+        )
+
+
+def test_missing_twilio_dependency_has_actionable_error(monkeypatch):
+    real_import = builtins.__import__
+
+    def blocked_import(name, *args, **kwargs):
+        if name.startswith("twilio"):
+            raise ImportError("blocked for test")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", blocked_import)
+
+    with pytest.raises(ProviderNotInstalledError, match=r"django-anysms\[twilio\]"):
+        TwilioProvider(account_sid="AC123", auth_token="token")

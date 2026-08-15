@@ -1,5 +1,6 @@
 import pytest
-from twilio.base.exceptions import TwilioRestException
+from requests.exceptions import Timeout
+from twilio.base.exceptions import TwilioRestException, TwilioServiceException
 
 from django_anysms.events import MessageStatus
 from django_anysms.exceptions import ProviderError
@@ -33,6 +34,8 @@ def test_sms_serializes_common_fields_and_returns_result():
     assert result.message_id == "SM123"
     assert result.status is MessageStatus.QUEUED
     assert result.raw["sid"] == "SM123"
+    assert result.raw["body"] == "Seu codigo e 123456"
+    assert result.raw["future_attribute"] == "preserved"
 
 
 def test_sms_can_use_messaging_service_option():
@@ -76,3 +79,41 @@ def test_twilio_rest_error_is_normalized():
     assert captured.value.status_code == 400
     assert captured.value.provider_code == "21614"
     assert captured.value.details == {"field": "To"}
+
+
+def test_twilio_service_error_is_normalized():
+    twilio_error = TwilioServiceException(
+        "https://example.com/problem",
+        "Validation failed",
+        400,
+        20001,
+        detail="Invalid destination",
+        errors=[{"pointer": "/to", "detail": "invalid"}],
+        method="POST",
+        uri="/Messages.json",
+    )
+    provider = TwilioProvider(
+        account_sid="AC123",
+        auth_token="token",
+        from_="+5511999999999",
+        client=FakeClient(error=twilio_error),
+    )
+
+    with pytest.raises(ProviderError) as captured:
+        provider.send_sms(SMSMessage(to="+5511888888888", body="hello"))
+
+    assert captured.value.status_code == 400
+    assert captured.value.provider_code == "20001"
+    assert captured.value.details["errors"] == [{"pointer": "/to", "detail": "invalid"}]
+
+
+def test_transport_timeout_is_normalized():
+    provider = TwilioProvider(
+        account_sid="AC123",
+        auth_token="token",
+        from_="+5511999999999",
+        client=FakeClient(error=Timeout("timed out")),
+    )
+
+    with pytest.raises(ProviderError, match="timed out"):
+        provider.send_sms(SMSMessage(to="+5511888888888", body="hello"))

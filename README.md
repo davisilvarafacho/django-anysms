@@ -168,8 +168,9 @@ assinada pela Twilio. A biblioteca valida a assinatura antes de projetar o
 payload.
 
 `DeliveryEvent.raw` preserva o formulário decodificado completo, inclusive
-campos desconhecidos e valores repetidos. Esse conteúdo pode conter telefones
-e outros dados pessoais; não o registre ou persista sem uma política adequada.
+campos desconhecidos e valores repetidos. Tanto ele quanto `SendResult.raw`
+podem conter telefones e outros dados pessoais; não registre ou persista esses
+mappings sem uma política adequada.
 
 Callbacks podem chegar fora de ordem. A v0.1 não persiste, deduplica ou ordena
 eventos, e o status inicial existe apenas em `SendResult`.

@@ -29,12 +29,14 @@ class ProviderError(AnySMSError):
         provider: str,
         status_code: int | None = None,
         provider_code: str | None = None,
+        message_id: str | None = None,
         details: Mapping[str, Any] | None = None,
     ) -> None:
         super().__init__(message)
         self.provider = provider
         self.status_code = status_code
         self.provider_code = provider_code
+        self.message_id = message_id
         self.details = MappingProxyType(dict(details or {}))
 
 

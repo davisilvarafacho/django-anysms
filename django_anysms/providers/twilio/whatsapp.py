@@ -1,14 +1,15 @@
 import json
 from typing import TYPE_CHECKING
 
-from django_anysms.messages import WhatsAppMessage
+from django_anysms.messages import WhatsAppMessage, _validate_e164
 from django_anysms.results import SendResult
 
 if TYPE_CHECKING:
     from .provider import TwilioProvider
 
 
-def _channel_address(value: str) -> str:
+def _channel_address(value: str, *, field_name: str) -> str:
+    _validate_e164(value, field_name=field_name)
     return f"whatsapp:{value}"
 
 
@@ -22,10 +23,10 @@ def send_whatsapp(
     )
     sender = provider._sender_kwargs(message, options)
     if "from_" in sender:
-        sender["from_"] = _channel_address(sender["from_"])
+        sender["from_"] = _channel_address(sender["from_"], field_name="from_")
 
     params: dict[str, object] = {
-        "to": _channel_address(message.to),
+        "to": _channel_address(message.to, field_name="to"),
         **sender,
     }
     if message.body is not None:

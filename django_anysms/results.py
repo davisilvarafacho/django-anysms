@@ -36,7 +36,7 @@ class SendResult:
             provider=provider,
             channel=channel,
             accepted=False,
-            message_id=None,
+            message_id=getattr(error, "message_id", None),
             status=MessageStatus.UNKNOWN,
             provider_status=None,
             from_=None,

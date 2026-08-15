@@ -1,3 +1,6 @@
+import pytest
+
+from django_anysms.exceptions import MessageValidationError
 from django_anysms.messages import WhatsAppMessage
 from django_anysms.providers.twilio import TwilioProvider
 from tests.providers.twilio.fakes import FakeClient
@@ -77,3 +80,10 @@ def test_messaging_service_is_not_prefixed_and_callback_is_forwarded():
         "body": "Olá",
         "status_callback": "https://example.com/status/",
     }
+
+
+def test_configured_whatsapp_sender_must_be_e164():
+    provider, _ = make_provider(from_="ACME")
+
+    with pytest.raises(MessageValidationError, match="from_"):
+        provider.send_whatsapp(WhatsAppMessage(to="+5511888888888", body="hello"))

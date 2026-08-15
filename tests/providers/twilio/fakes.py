@@ -20,6 +20,10 @@ class FakeMessages:
         if self.error is not None:
             raise self.error
         return SimpleNamespace(
+            account_sid="AC123",
+            api_version="2010-04-01",
+            body=kwargs.get("body"),
+            direction="outbound-api",
             sid=self.sid,
             status=self.status,
             from_=kwargs.get("from_"),
@@ -30,9 +34,13 @@ class FakeMessages:
             error_message=None,
             date_created=None,
             date_sent=None,
+            date_updated=None,
+            num_media="0",
             price=None,
             price_unit=None,
+            subresource_uris={},
             uri=f"/Messages/{self.sid}.json",
+            future_attribute="preserved",
         )
 
 

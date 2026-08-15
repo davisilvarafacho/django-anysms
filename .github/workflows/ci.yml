@@ -42,8 +42,9 @@ jobs:
       - name: Verify core and Twilio extra installation
         run: |
           python -m venv /tmp/django-anysms-wheel
-          wheel=$(find dist -name '*.whl' -print -quit)
+          wheel=$(realpath "$(find dist -name '*.whl' -print -quit)")
           /tmp/django-anysms-wheel/bin/python -m pip install "$wheel"
+          cd /tmp
           /tmp/django-anysms-wheel/bin/python -c "import django_anysms"
           /tmp/django-anysms-wheel/bin/python -m pip install "${wheel}[twilio]"
           /tmp/django-anysms-wheel/bin/python -c "from django_anysms.providers.twilio import TwilioProvider"

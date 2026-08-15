@@ -12,22 +12,6 @@ from django_anysms.exceptions import (
 from django_anysms.messages import BaseMessage, SMSMessage, WhatsAppMessage
 from django_anysms.results import SendResult
 
-RESPONSE_FIELDS = (
-    "sid",
-    "status",
-    "from_",
-    "to",
-    "messaging_service_sid",
-    "num_segments",
-    "error_code",
-    "error_message",
-    "date_created",
-    "date_sent",
-    "price",
-    "price_unit",
-    "uri",
-)
-
 
 def _plain_status(value: object) -> str | None:
     if value is None:
@@ -58,8 +42,16 @@ class TwilioProvider(BaseProvider):
             raise ConfigurationError("account_sid must not be blank")
         if not auth_token:
             raise ConfigurationError("auth_token must not be blank")
+        if from_ is not None and not from_.strip():
+            raise ConfigurationError("from_ must not be blank")
+        if messaging_service_sid is not None and (
+            not isinstance(messaging_service_sid, str)
+            or not messaging_service_sid.strip()
+        ):
+            raise ConfigurationError("messaging_service_sid must be a non-blank string")
         try:
-            from twilio.base.exceptions import TwilioRestException
+            from requests.exceptions import RequestException
+            from twilio.base.exceptions import TwilioException
             from twilio.rest import Client
         except ImportError as error:
             raise ProviderNotInstalledError(
@@ -71,7 +63,10 @@ class TwilioProvider(BaseProvider):
         self.from_ = from_
         self.messaging_service_sid = messaging_service_sid
         self.client = client or Client(account_sid, auth_token)
-        self._rest_exception_type: type[Exception] = TwilioRestException
+        self._provider_exception_types: tuple[type[Exception], ...] = (
+            TwilioException,
+            RequestException,
+        )
 
     def __repr__(self) -> str:
         return f"TwilioProvider(account_sid='...{self.account_sid[-4:]}')"
@@ -99,6 +94,12 @@ class TwilioProvider(BaseProvider):
             "messaging_service_sid",
             self.messaging_service_sid,
         )
+        if service_sid is not None and (
+            not isinstance(service_sid, str) or not service_sid.strip()
+        ):
+            raise MessageValidationError(
+                "messaging_service_sid must be a non-blank string"
+            )
         if sender is None and service_sid is None:
             raise MessageValidationError("Twilio sender is not configured")
 
@@ -118,8 +119,15 @@ class TwilioProvider(BaseProvider):
     ) -> SendResult:
         try:
             response = self.client.messages.create(**dict(params))
-        except self._rest_exception_type as error:
+        except self._provider_exception_types as error:
             details = getattr(error, "details", None)
+            details = dict(details) if isinstance(details, Mapping) else {}
+            service_errors = getattr(error, "errors", None)
+            if service_errors:
+                details["errors"] = service_errors
+            detail = getattr(error, "detail", None)
+            if detail:
+                details["detail"] = detail
             provider_code = getattr(error, "code", None)
             raise ProviderError(
                 str(error),
@@ -128,11 +136,16 @@ class TwilioProvider(BaseProvider):
                 provider_code=(
                     str(provider_code) if provider_code is not None else None
                 ),
-                details=details if isinstance(details, Mapping) else {},
+                message_id=details.get("message_sid"),
+                details=details,
             ) from error
 
         provider_status = _plain_status(getattr(response, "status", None))
-        raw = {field: getattr(response, field, None) for field in RESPONSE_FIELDS}
+        raw = {
+            field: value
+            for field, value in vars(response).items()
+            if not field.startswith("_")
+        }
         return SendResult(
             provider=self.name,
             channel=channel,

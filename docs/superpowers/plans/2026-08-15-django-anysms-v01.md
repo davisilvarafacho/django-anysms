@@ -354,6 +354,7 @@ git commit -m "feat: add normalized messaging value objects"
 - Create: `django_anysms/messages.py`
 - Create: `tests/fakes.py`
 - Create: `tests/test_messages.py`
+- Create: `tests/test_provider_contract.py`
 
 **Interfaces:**
 - Consumes: `Channel`, `DeliveryEvent`, `SendResult`, and public exceptions from Task 2.
@@ -411,7 +412,7 @@ Expected: collection fails because `django_anysms.messages` does not exist.
 
 - [ ] **Step 3: Implement the provider contract**
 
-Create `django_anysms/base.py` with an abstract `BaseProvider` exposing `name`, `send_sms`, `send_whatsapp`, and keyword-only `parse_webhook(public_url, form, signature)`. Define `MultiValueForm` as a `Protocol` with `keys()`, `getlist(key)`, and `get(key, default=None)` so repeated callback values are part of the type contract.
+Create `django_anysms/base.py` with an abstract `BaseProvider` exposing `name`, `send_sms`, `send_whatsapp`, and keyword-only `parse_webhook(public_url, form, signature)`. Define `MultiValueForm` as an iterable `Protocol` with `getlist(key)` and `get(key, default=None)`: Twilio's `RequestValidator` iterates parameter names and then uses `getlist` to preserve repeated values.
 
 - [ ] **Step 4: Implement immutable messages and send dispatch**
 
@@ -429,17 +430,22 @@ def send(
 ) -> SendResult:
     if provider is not None and using is not None:
         raise TypeError("provider and using are mutually exclusive")
-    if provider is None:
-        from .registry import get_provider
-
-        provider = get_provider(using)
+    resolved_provider = provider
     try:
-        return self._send(provider)
+        if resolved_provider is None:
+            from .registry import get_provider
+
+            resolved_provider = get_provider(using)
+        return self._send(resolved_provider)
     except AnySMSError as error:
         if not fail_silently:
             raise
         return SendResult.failure(
-            provider=provider.name,
+            provider=(
+                resolved_provider.name
+                if resolved_provider is not None
+                else using or "default"
+            ),
             channel=self.channel,
             to=self.to,
             error=error,
@@ -447,6 +453,8 @@ def send(
 ```
 
 `SMSMessage._send()` must call `provider.send_sms(self)`. `WhatsAppMessage._send()` must call `provider.send_whatsapp(self)`. Reject blank SMS/WhatsApp bodies, reject variables without a template, and accept template variables only as a mapping.
+
+Create a reusable `ProviderContract` test base whose inherited tests require `send_sms` and `send_whatsapp` to return `SendResult` with the provider name and `parse_webhook` to return `DeliveryEvent`. Add `TestDummyProviderContract` as the first concrete implementation; future providers can subclass the same contract.
 
 - [ ] **Step 5: Run focused tests and static checks**
 
@@ -606,9 +614,9 @@ Expected: collection fails because `django_anysms.providers.twilio` does not exi
 
 `django_anysms/providers/twilio/__init__.py` should export only `TwilioProvider`. Keep all Twilio SDK imports inside `TwilioProvider.__init__`; translate import failure to `ProviderNotInstalledError("Install django-anysms[twilio]")`.
 
-Store `account_sid`, `auth_token`, default sender, optional Messaging Service SID, injected/constructed client, and `TwilioRestException` type. Implement `__repr__` with only provider name and account SID suffix. `_provider_options(message, allowed)` must copy only `message.provider_options["twilio"]` and reject unknown keys. `_sender_kwargs(message, options)` must prefer message `from_`, then provider `from_`, add a configured/per-message `messaging_service_sid`, and require at least one strategy.
+Store `account_sid`, `auth_token`, default sender, optional Messaging Service SID, injected/constructed client, the common `TwilioException` type, and `requests.RequestException`. Implement `__repr__` with only provider name and account SID suffix. `_provider_options(message, allowed)` must copy only `message.provider_options["twilio"]` and reject unknown keys. `_sender_kwargs(message, options)` must prefer message `from_`, then provider `from_`, add a configured/per-message non-blank `messaging_service_sid`, and require at least one strategy.
 
-Implement `_create_message(*, params, channel, to)` to call `client.messages.create(**params)` once, translate `TwilioRestException` into `ProviderError`, and return `SendResult` with `accepted=True`, the original provider status, normalized status, message SID, normalized public `to`, and a mapping of the response fields listed in the fake.
+Implement `_create_message(*, params, channel, to)` to call `client.messages.create(**params)` once, translate `TwilioException` and `requests.RequestException` into `ProviderError`, and return `SendResult` with `accepted=True`, the original provider status, normalized status, message SID, normalized public `to`, and every public attribute from the decoded SDK resource in `raw`.
 
 Keep `send_sms`, `send_whatsapp`, and `parse_webhook` as lazy imports delegating respectively to `.sms.send_sms`, `.whatsapp.send_whatsapp`, and `.webhooks.parse_webhook`.
 
@@ -674,7 +682,7 @@ def test_sms_can_use_messaging_service_option():
     assert client.messages.kwargs["messaging_service_sid"] == "MG123"
 ```
 
-Add a test with a real `TwilioRestException` raised by the fake and assert the translated `ProviderError` retains HTTP status and Twilio code.
+Add tests with real `TwilioRestException`, `TwilioServiceException`, and `requests.Timeout` instances raised by the fake. Assert the translated `ProviderError` retains HTTP status, Twilio code, validation details, and transport message as available.
 
 - [ ] **Step 2: Run the tests to verify failure**
 
@@ -978,7 +986,7 @@ matrix:
     - {python: "3.13", django: "~=6.0.0"}
 ```
 
-Install with `python -m pip install -e '.[test,twilio]' "Django${{ matrix.django }}"`, then run pytest, Ruff, and mypy. Add a separate Python 3.13 job that runs `python -m build` and installs the generated wheel into a fresh virtual environment once without `[twilio]`, verifies `import django_anysms`, then installs the Twilio extra and verifies `from django_anysms.providers.twilio import TwilioProvider`.
+Install with `python -m pip install -e '.[test,twilio]' "Django${{ matrix.django }}"`, then run pytest, Ruff, and mypy. Add a separate Python 3.13 job that runs `python -m build` and installs the generated wheel into a fresh virtual environment once without `[twilio]`, changes to `/tmp` so the checkout cannot shadow the wheel, verifies `import django_anysms`, then installs the Twilio extra and verifies `from django_anysms.providers.twilio import TwilioProvider`.
 
 - [ ] **Step 6: Run complete local verification**
 

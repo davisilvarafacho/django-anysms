@@ -47,8 +47,9 @@ class TwilioProvider(BaseProvider):
         if messaging_service_sid is not None and (
             not isinstance(messaging_service_sid, str)
             or not messaging_service_sid.strip()
+            or not messaging_service_sid.startswith("MG")
         ):
-            raise ConfigurationError("messaging_service_sid must be a non-blank string")
+            raise ConfigurationError("messaging_service_sid must be a non-blank MG SID")
         try:
             from requests.exceptions import RequestException
             from twilio.base.exceptions import TwilioException
@@ -95,10 +96,12 @@ class TwilioProvider(BaseProvider):
             self.messaging_service_sid,
         )
         if service_sid is not None and (
-            not isinstance(service_sid, str) or not service_sid.strip()
+            not isinstance(service_sid, str)
+            or not service_sid.strip()
+            or not service_sid.startswith("MG")
         ):
             raise MessageValidationError(
-                "messaging_service_sid must be a non-blank string"
+                "messaging_service_sid must be a non-blank MG SID"
             )
         if sender is None and service_sid is None:
             raise MessageValidationError("Twilio sender is not configured")

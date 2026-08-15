@@ -122,3 +122,26 @@ def test_missing_twilio_dependency_has_actionable_error(monkeypatch):
 
     with pytest.raises(ProviderNotInstalledError, match=r"django-anysms\[twilio\]"):
         TwilioProvider(account_sid="AC123", auth_token="token")
+
+
+@pytest.mark.parametrize("sid", ["SM123", "HX123", "XE123"])
+def test_messaging_service_sid_requires_mg_prefix(sid):
+    provider = TwilioProvider(
+        account_sid="AC123",
+        auth_token="token",
+        client=FakeClient(),
+    )
+    message = SMSMessage(
+        to="+5511888888888",
+        body="hello",
+        provider_options={"twilio": {"messaging_service_sid": sid}},
+    )
+
+    with pytest.raises(MessageValidationError, match="MG"):
+        provider._sender_kwargs(
+            message,
+            provider._provider_options(
+                message,
+                allowed={"messaging_service_sid"},
+            ),
+        )

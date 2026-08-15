@@ -87,3 +87,13 @@ def test_configured_whatsapp_sender_must_be_e164():
 
     with pytest.raises(MessageValidationError, match="from_"):
         provider.send_whatsapp(WhatsAppMessage(to="+5511888888888", body="hello"))
+
+
+@pytest.mark.parametrize("sid", ["SM123", "MG123", "XE123"])
+def test_content_sid_requires_hx_prefix_before_external_call(sid):
+    provider, client = make_provider()
+
+    with pytest.raises(MessageValidationError, match="HX"):
+        provider.send_whatsapp(WhatsAppMessage(to="+5511888888888", content_sid=sid))
+
+    assert client.messages.kwargs is None

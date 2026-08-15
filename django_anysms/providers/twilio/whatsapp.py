@@ -1,6 +1,7 @@
 import json
 from typing import TYPE_CHECKING
 
+from django_anysms.exceptions import MessageValidationError
 from django_anysms.messages import WhatsAppMessage, _validate_e164
 from django_anysms.results import SendResult
 
@@ -32,6 +33,8 @@ def send_whatsapp(
     if message.body is not None:
         params["body"] = message.body
     else:
+        if message.content_sid is None or not message.content_sid.startswith("HX"):
+            raise MessageValidationError("content_sid must be an HX SID")
         params["content_sid"] = message.content_sid
         if message.variables is not None:
             params["content_variables"] = json.dumps(

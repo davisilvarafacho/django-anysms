@@ -49,4 +49,3 @@ class DeliveryEvent:
             {key: tuple(values) for key, values in self.raw.items()}
         )
         object.__setattr__(self, "raw", frozen_raw)
-

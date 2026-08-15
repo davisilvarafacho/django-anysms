@@ -45,4 +45,3 @@ class FakeClient:
         error: Exception | None = None,
     ) -> None:
         self.messages = FakeMessages(status=status, sid=sid, error=error)
-

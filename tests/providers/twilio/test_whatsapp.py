@@ -55,9 +55,7 @@ def test_template_serializes_variables_and_omits_body():
 def test_template_without_variables_omits_content_variables():
     provider, client = make_provider()
 
-    provider.send_whatsapp(
-        WhatsAppMessage(to="+5511888888888", content_sid="HX123")
-    )
+    provider.send_whatsapp(WhatsAppMessage(to="+5511888888888", content_sid="HX123"))
 
     assert "content_variables" not in client.messages.kwargs
 

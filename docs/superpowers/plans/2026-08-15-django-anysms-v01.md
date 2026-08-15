@@ -480,13 +480,21 @@ git commit -m "feat: add SMS and WhatsApp message contracts"
 Use `override_settings` and the import path `tests.fakes.DummyProvider` to cover:
 
 ```python
-@override_settings(ANYSMS={
-    "DEFAULT": "primary",
-    "PROVIDERS": {
-        "primary": {"CLASS": "tests.fakes.DummyProvider", "OPTIONS": {"label": "one"}},
-        "backup": {"CLASS": "tests.fakes.DummyProvider", "OPTIONS": {"label": "two"}},
-    },
-})
+@override_settings(
+    ANYSMS={
+        "DEFAULT": "primary",
+        "PROVIDERS": {
+            "primary": {
+                "CLASS": "tests.fakes.DummyProvider",
+                "OPTIONS": {"label": "one"},
+            },
+            "backup": {
+                "CLASS": "tests.fakes.DummyProvider",
+                "OPTIONS": {"label": "two"},
+            },
+        },
+    }
+)
 def test_default_and_named_alias_are_resolved_lazily():
     clear_provider_cache()
     assert get_provider().label == "one"
@@ -566,14 +574,19 @@ def test_provider_does_not_expose_credentials_in_repr():
 
 def test_sender_may_come_from_provider_configuration():
     provider = TwilioProvider(
-        account_sid="AC123", auth_token="token", from_="+5511999999999", client=FakeClient()
+        account_sid="AC123",
+        auth_token="token",
+        from_="+5511999999999",
+        client=FakeClient(),
     )
     message = SMSMessage(to="+5511888888888", body="hello")
     assert provider._sender_kwargs(message, {}) == {"from_": "+5511999999999"}
 
 
 def test_unknown_twilio_option_is_rejected():
-    provider = TwilioProvider(account_sid="AC123", auth_token="token", client=FakeClient())
+    provider = TwilioProvider(
+        account_sid="AC123", auth_token="token", client=FakeClient()
+    )
     message = SMSMessage(
         to="+5511888888888", body="hello", provider_options={"twilio": {"typo": True}}
     )
@@ -684,9 +697,7 @@ if TYPE_CHECKING:
 
 
 def send_sms(provider: "TwilioProvider", message: SMSMessage) -> SendResult:
-    options = provider._provider_options(
-        message, allowed={"messaging_service_sid"}
-    )
+    options = provider._provider_options(message, allowed={"messaging_service_sid"})
     params: dict[str, object] = {
         "to": message.to,
         "body": message.body,
@@ -694,7 +705,9 @@ def send_sms(provider: "TwilioProvider", message: SMSMessage) -> SendResult:
     }
     if message.status_callback is not None:
         params["status_callback"] = message.status_callback
-    return provider._create_message(params=params, channel=message.channel, to=message.to)
+    return provider._create_message(
+        params=params, channel=message.channel, to=message.to
+    )
 ```
 
 - [ ] **Step 4: Run SMS and provider tests**
@@ -750,7 +763,9 @@ def test_template_serializes_variables_and_omits_body():
     provider.send_whatsapp(message)
 
     assert client.messages.kwargs["content_sid"] == "HX123"
-    assert client.messages.kwargs["content_variables"] == '{"1":"Rafael","2":"15/08/2026"}'
+    assert (
+        client.messages.kwargs["content_variables"] == '{"1":"Rafael","2":"15/08/2026"}'
+    )
     assert "body" not in client.messages.kwargs
 ```
 
@@ -808,13 +823,17 @@ def signed_form(token, url, values):
 def test_valid_callback_returns_normalized_immutable_event():
     provider = make_provider(auth_token="token")
     url = "https://example.com/twilio/status/?tenant=1"
-    form, signature = signed_form("token", url, {
-        "MessageSid": ["SM123"],
-        "MessageStatus": ["delivered"],
-        "From": ["+5511999999999"],
-        "To": ["+5511888888888"],
-        "FutureField": ["one", "two"],
-    })
+    form, signature = signed_form(
+        "token",
+        url,
+        {
+            "MessageSid": ["SM123"],
+            "MessageStatus": ["delivered"],
+            "From": ["+5511999999999"],
+            "To": ["+5511888888888"],
+            "FutureField": ["one", "two"],
+        },
+    )
 
     event = provider.parse_webhook(public_url=url, form=form, signature=signature)
 
@@ -826,12 +845,16 @@ def test_valid_callback_returns_normalized_immutable_event():
 def test_whatsapp_addresses_are_normalized_back_to_e164():
     provider = make_provider(auth_token="token")
     url = "https://example.com/twilio/status/"
-    form, signature = signed_form("token", url, {
-        "MessageSid": ["SM456"],
-        "MessageStatus": ["read"],
-        "From": ["whatsapp:+5511999999999"],
-        "To": ["whatsapp:+5511888888888"],
-    })
+    form, signature = signed_form(
+        "token",
+        url,
+        {
+            "MessageSid": ["SM456"],
+            "MessageStatus": ["read"],
+            "From": ["whatsapp:+5511999999999"],
+            "To": ["whatsapp:+5511888888888"],
+        },
+    )
 
     event = provider.parse_webhook(public_url=url, form=form, signature=signature)
 
@@ -854,7 +877,10 @@ Create helpers with these exact responsibilities:
 
 ```python
 def _copy_raw(form: MultiValueForm) -> Mapping[str, tuple[str, ...]]:
-    return {str(key): tuple(str(value) for value in form.getlist(key)) for key in form.keys()}
+    return {
+        str(key): tuple(str(value) for value in form.getlist(key))
+        for key in form.keys()
+    }
 
 
 def _last(raw: Mapping[str, tuple[str, ...]], key: str) -> str | None:
@@ -862,7 +888,9 @@ def _last(raw: Mapping[str, tuple[str, ...]], key: str) -> str | None:
     return values[-1] if values else None
 
 
-def _channel_and_address(from_: str | None, to: str | None) -> tuple[Channel, str | None, str | None]:
+def _channel_and_address(
+    from_: str | None, to: str | None
+) -> tuple[Channel, str | None, str | None]:
     is_whatsapp = any(value and value.startswith("whatsapp:") for value in (from_, to))
     if is_whatsapp:
         strip = lambda value: value.removeprefix("whatsapp:") if value else None

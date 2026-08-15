@@ -12,10 +12,7 @@ if TYPE_CHECKING:
 
 
 def _copy_raw(form: MultiValueForm) -> Mapping[str, tuple[str, ...]]:
-    return {
-        str(key): tuple(str(value) for value in form.getlist(key))
-        for key in form
-    }
+    return {str(key): tuple(str(value) for value in form.getlist(key)) for key in form}
 
 
 def _last(raw: Mapping[str, tuple[str, ...]], key: str) -> str | None:
@@ -28,8 +25,7 @@ def _channel_and_addresses(
     to: str | None,
 ) -> tuple[Channel, str | None, str | None]:
     is_whatsapp = any(
-        value is not None and value.startswith("whatsapp:")
-        for value in (from_, to)
+        value is not None and value.startswith("whatsapp:") for value in (from_, to)
     )
     if is_whatsapp:
         normalized_from = from_.removeprefix("whatsapp:") if from_ else None

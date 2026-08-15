@@ -48,4 +48,3 @@ class InvalidWebhookSignature(WebhookError):
 
 class InvalidWebhookPayload(WebhookError):
     """Raised when an authenticated callback lacks required fields."""
-

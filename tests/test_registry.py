@@ -43,9 +43,7 @@ def test_explicit_provider_still_overrides_settings(settings):
     settings.ANYSMS = {}
     explicit = DummyProvider(label="explicit")
 
-    result = SMSMessage(to="+5511888888888", body="hello").send(
-        provider=explicit
-    )
+    result = SMSMessage(to="+5511888888888", body="hello").send(provider=explicit)
 
     assert result.provider == "fake"
     assert explicit.last_message is not None

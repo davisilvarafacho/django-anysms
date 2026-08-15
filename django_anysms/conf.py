@@ -34,4 +34,3 @@ def get_anysms_settings() -> Mapping[str, Any]:
             )
 
     return cast(Mapping[str, Any], configured)
-

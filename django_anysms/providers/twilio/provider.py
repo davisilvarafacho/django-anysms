@@ -149,7 +149,7 @@ class TwilioProvider(BaseProvider):
     def send_sms(self, message: SMSMessage) -> SendResult:
         from .sms import send_sms
 
-        return cast(SendResult, send_sms(self, message))
+        return send_sms(self, message)
 
     def send_whatsapp(self, message: WhatsAppMessage) -> SendResult:
         from .whatsapp import send_whatsapp

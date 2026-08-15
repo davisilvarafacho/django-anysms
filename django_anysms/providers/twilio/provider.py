@@ -1,5 +1,5 @@
 from collections.abc import Mapping, Set
-from typing import Any, cast
+from typing import Any
 
 from django_anysms.base import BaseProvider, MultiValueForm
 from django_anysms.events import Channel, DeliveryEvent, normalize_status
@@ -165,12 +165,9 @@ class TwilioProvider(BaseProvider):
     ) -> DeliveryEvent:
         from .webhooks import parse_webhook
 
-        return cast(
-            DeliveryEvent,
-            parse_webhook(
-                self,
-                public_url=public_url,
-                form=form,
-                signature=signature,
-            ),
+        return parse_webhook(
+            self,
+            public_url=public_url,
+            form=form,
+            signature=signature,
         )

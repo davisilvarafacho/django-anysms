@@ -189,3 +189,30 @@ números e gerenciamento de templates não fazem parte desta versão.
 
 O design completo está em
 [`docs/superpowers/specs/2026-08-15-django-anysms-v01-design.md`](docs/superpowers/specs/2026-08-15-django-anysms-v01-design.md).
+
+## Releases
+
+O projeto usa [Release Please](https://github.com/googleapis/release-please)
+com Conventional Commits. Pushes em `main` atualizam uma Release PR; ao
+mesclá-la, o mesmo workflow cria a tag e a GitHub Release, constrói sdist e
+wheel com Hatchling e publica no PyPI via Trusted Publisher (OIDC). Releases
+criadas manualmente no GitHub não são publicadas.
+
+Antes do primeiro release:
+
+1. Em **Settings > Actions > General > Workflow permissions**, habilite
+   **Allow GitHub Actions to create and approve pull requests**.
+2. Crie o environment `pypi` em **Settings > Environments**. Proteções e
+   aprovação manual são opcionais.
+3. No PyPI, configure um
+   [Trusted Publisher](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+   — ou um pending publisher para o primeiro upload — com estes valores:
+
+   - Owner: `davisilvarafacho`
+   - Repository: `django-anysms`
+   - Workflow: `release.yml`
+   - Environment: `pypi`
+
+O workflow não usa `PYPI_API_TOKEN`. A primeira Release PR publica `v0.1.0`;
+as próximas versões são calculadas a partir dos commits `feat`, `fix` e
+mudanças incompatíveis.

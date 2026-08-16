@@ -18,7 +18,9 @@ test = [
   "pytest>=8.4",
   "pytest-django>=4.11",
   "ruff>=0.12",
+  "PyYAML>=6.0,<7",
   "tomli>=2.0; python_version < '3.11'",
+  "twine>=6,<7",
 ]
 
 [tool.hatch.version]

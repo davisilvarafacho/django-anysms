@@ -16,9 +16,7 @@ def test_package_exposes_version():
 
 
 def test_hatchling_reads_version_from_package():
-    pyproject = tomllib.loads(
-        (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    )
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     project_table = pyproject["project"]
 
     assert project_table["dynamic"] == ["version"]

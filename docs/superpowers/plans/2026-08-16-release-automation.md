@@ -67,9 +67,7 @@ def test_hatchling_reads_version_from_package():
 
     assert 'dynamic = ["version"]' in project_table
     assert "\nversion =" not in project_table
-    assert (
-        '[tool.hatch.version]\npath = "django_anysms/__init__.py"' in pyproject
-    )
+    assert '[tool.hatch.version]\npath = "django_anysms/__init__.py"' in pyproject
 ```
 
 - [ ] **Step 2: Run the test and verify RED**
@@ -171,9 +169,7 @@ def read_json(path: str) -> Any:
 
 
 def read_workflow() -> dict[str, Any]:
-    content = (ROOT / ".github/workflows/release.yml").read_text(
-        encoding="utf-8"
-    )
+    content = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     workflow = yaml.load(content, Loader=yaml.BaseLoader)
     assert isinstance(workflow, dict)
     return workflow
@@ -227,9 +223,7 @@ def test_build_job_builds_the_exact_release_tag():
     build = read_workflow()["jobs"]["build"]
 
     assert build["needs"] == "release"
-    assert build["if"] == (
-        "${{ needs.release.outputs.release_created == 'true' }}"
-    )
+    assert build["if"] == ("${{ needs.release.outputs.release_created == 'true' }}")
     assert build["permissions"] == {"contents": "read"}
 
     checkout = next(

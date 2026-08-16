@@ -1,3 +1,4 @@
+from importlib.metadata import version
 from pathlib import Path
 
 try:
@@ -12,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_package_exposes_version():
     import django_anysms
 
-    assert django_anysms.__version__ == "0.1.0"
+    assert django_anysms.__version__
+    assert django_anysms.__version__ == version("django-anysms")
 
 
 def test_hatchling_reads_version_from_package():

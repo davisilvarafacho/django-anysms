@@ -24,3 +24,9 @@ def test_hatchling_reads_version_from_package():
     assert pyproject["tool"]["hatch"]["version"] == {
         "path": "django_anysms/__init__.py"
     }
+
+
+def test_build_backend_stays_compatible_with_pypi_publish_tools():
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+
+    assert pyproject["build-system"]["requires"] == ["hatchling>=1.27,<1.31"]

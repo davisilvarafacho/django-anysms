@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/davisilvarafacho/django-anysms/compare/v0.1.0...v0.2.0) (2026-12-05)
+
+
+### Features
+
+* aceitar Django 6.1 e superiores ([2553898](https://github.com/davisilvarafacho/django-anysms/commit/255389855d5bff6caade590fc83bcfcbcb580134))
+
 ## 0.1.0 (2026-09-05)
 
 

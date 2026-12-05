@@ -3,7 +3,7 @@ from .exceptions import AnySMSError
 from .messages import SMSMessage, WhatsAppMessage
 from .results import SendResult
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "AnySMSError",
